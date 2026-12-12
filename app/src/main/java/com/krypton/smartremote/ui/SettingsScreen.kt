@@ -65,7 +65,7 @@ fun SettingsScreen(
     var code by remember { mutableStateOf("") }
     var showManualIp by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { if (settings.host.isBlank()) onScan() }
+    LaunchedEffect(Unit) { onScan() }
 
     Column(
         modifier = modifier.fillMaxSize().background(Color(0xFF050A12))
