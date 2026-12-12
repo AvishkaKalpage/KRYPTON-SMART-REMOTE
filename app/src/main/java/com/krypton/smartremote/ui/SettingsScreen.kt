@@ -50,12 +50,12 @@ fun SettingsScreen(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var host by remember(settings.host) { mutableStateOf(settings.host) }
+    var host by remember(settings.host) { mutableStateOf(settings.host.ifBlank { "192.168.1.197" }) }
     var name by remember(settings.name) { mutableStateOf(settings.name) }
     var code by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
-        if (settings.host.isBlank()) onScan()
+        if (settings.host.isBlank()) { /* Enter the known TV IP first; manual pairing is supported. */ }
     }
 
     LaunchedEffect(discovered) {
