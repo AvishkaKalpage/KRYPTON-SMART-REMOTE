@@ -167,6 +167,27 @@ class AtvRemoteClient(
         }
     }
 
+    /** Sends basic Latin text by injecting Android key events into the focused TV field. */
+    fun sendText(text: String) {
+        text.forEach { char ->
+            val code = when (char) {
+                in 'a'..'z' -> 29 + (char - 'a')
+                in 'A'..'Z' -> 29 + (char.lowercaseChar() - 'a')
+                in '0'..'9' -> 7 + (char - '0')
+                ' ' -> 62
+                '\n' -> 66
+                '.' -> 56
+                ',' -> 55
+                '-' -> 69
+                '/' -> 76
+                '@' -> 77
+                ':' -> 74
+                else -> null
+            }
+            if (code != null) sendKey(code)
+        }
+    }
+
     /** Opens an app by deep link, e.g. a Netflix URL. */
     fun launchAppLink(link: String) = send {
         message(FIELD_APP_LINK) { string(1, link) }
