@@ -34,6 +34,12 @@ import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +74,7 @@ fun RemoteScreen(
     state: UiState,
     onPress: (Int) -> Unit,
     onLaunchApp: (String) -> Unit,
+    onSendText: (String) -> Unit,
     onPower: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onReconnect: () -> Unit,
@@ -178,6 +185,21 @@ fun RemoteScreen(
                 onDown = { onPress(AtvKey.CHANNEL_DOWN) },
             )
         }
+
+        var keyboardText by remember { mutableStateOf("") }
+        SectionLabel("PHONE KEYBOARD")
+        OutlinedTextField(
+            value = keyboardText,
+            onValueChange = { keyboardText = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Tap here and type…") },
+            singleLine = true,
+        )
+        androidx.compose.material3.Button(
+            onClick = { onSendText(keyboardText); keyboardText = "" },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = keyboardText.isNotBlank(),
+        ) { Text("SEND TO TV") }
 
         SectionLabel("PLAYBACK")
         KeyRow {
