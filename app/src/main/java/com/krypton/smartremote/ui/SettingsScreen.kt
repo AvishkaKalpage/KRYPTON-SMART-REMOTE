@@ -1,8 +1,10 @@
 package com.krypton.smartremote.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,12 +33,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.krypton.smartremote.PairingStage
 import com.krypton.smartremote.data.DiscoveredTv
 import com.krypton.smartremote.data.TvSettings
+
+private val NeonBlue = Color(0xFF28A8FF)
+private val Panel = Color(0xFF0B1422)
 
 @Composable
 fun SettingsScreen(
@@ -50,232 +60,127 @@ fun SettingsScreen(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var host by remember(settings.host) { mutableStateOf(settings.host.ifBlank { "192.168.1.197" }) }
+    var host by remember(settings.host) { mutableStateOf(settings.host) }
     var name by remember(settings.name) { mutableStateOf(settings.name) }
     var code by remember { mutableStateOf("") }
+    var showManualIp by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        if (settings.host.isBlank()) { /* Enter the known TV IP first; manual pairing is supported. */ }
-    }
-
-    LaunchedEffect(discovered) {
-        if (discovered.size == 1 && host.isBlank()) {
-            host = discovered.first().host
-            name = discovered.first().label
-        }
-    }
+    LaunchedEffect(Unit) { if (settings.host.isBlank()) onScan() }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxSize().background(Color(0xFF050A12))
+            .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Text(
-            text = if (pairing == PairingStage.Idle) "Connect to your TV" else "Pairing",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Text("KRYPTON", color = NeonBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        Text(if (pairing == PairingStage.Idle) "ADD DEVICE" else "SECURE PAIRING",
+            color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+        Text(if (pairing == PairingStage.Idle) "Connect your TV to unlock the remote experience."
+            else "Complete the one-time verification shown on your TV.",
+            color = Color(0xFF91A4BA), style = MaterialTheme.typography.bodyMedium)
 
         if (pairing == PairingStage.AwaitingCode || pairing == PairingStage.Completing) {
-            PairingCodeStep(
-                code = code,
-                onCodeChange = { code = it.uppercase().take(6) },
-                submitting = pairing == PairingStage.Completing,
-                onSubmit = { onSubmitCode(code) },
-                onCancel = {
-                    code = ""
-                    onCancelPairing()
-                },
-            )
+            PairingCodeStep(code, { code = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6) },
+                pairing == PairingStage.Completing, { onSubmitCode(code) }, { code = ""; onCancelPairing() })
             return@Column
         }
 
-        Text(
-            text = "Your TV will show a six-digit code to confirm the connection. " +
-                "Nothing needs to be changed in the TV's settings.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        DiscoverySection(
-            scanning = scanning,
-            scanCompleted = scanCompleted,
-            discovered = discovered,
-            selectedHost = host,
-            onScan = onScan,
-            onSelect = {
-                host = it.host
-                name = it.label
-            },
-        )
-
-        OutlinedTextField(
-            value = host,
-            onValueChange = { host = it },
-            label = { Text("TV IP address") },
-            placeholder = { Text("192.168.1.50") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel)
+                .border(1.dp, Color(0xFF17324D), RoundedCornerShape(24.dp)).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (canCancel) {
-                PillButton(
-                    label = "Cancel",
-                    onClick = onCancel,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            PillButton(
-                label = if (pairing == PairingStage.Requesting) "Connecting…" else "Pair with TV",
-                onClick = {
-                    if (pairing == PairingStage.Idle) onPair(host, name)
-                },
-                modifier = Modifier.weight(1f),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PairingCodeStep(
-    code: String,
-    onCodeChange: (String) -> Unit,
-    submitting: Boolean,
-    onSubmit: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    Text(
-        text = "Look at your TV. Type the six-digit code it is showing.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-    )
-
-    OutlinedTextField(
-        value = code,
-        onValueChange = onCodeChange,
-        label = { Text("Code from the TV") },
-        placeholder = { Text("A1B2C3") },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Ascii,
-            capitalization = KeyboardCapitalization.Characters,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PillButton(
-            label = "Cancel",
-            onClick = onCancel,
-            modifier = Modifier.weight(1f),
-        )
-        PillButton(
-            label = if (submitting) "Pairing…" else "Confirm",
-            onClick = { if (!submitting) onSubmit() },
-            modifier = Modifier.weight(1f),
-            container = MaterialTheme.colorScheme.primaryContainer,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
-}
-
-@Composable
-private fun DiscoverySection(
-    scanning: Boolean,
-    scanCompleted: Boolean,
-    discovered: List<DiscoveredTv>,
-    selectedHost: String,
-    onScan: () -> Unit,
-    onSelect: (DiscoveredTv) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PillButton(
-                label = if (scanning) "Scanning…" else "Scan for TVs",
-                onClick = { if (!scanning) onScan() },
-                modifier = Modifier.weight(1f),
-            )
-            if (scanning) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF102A43)),
+                    contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(Icons.Rounded.Wifi, null, tint = NeonBlue)
+                }
                 Spacer(Modifier.width(12.dp))
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                Column(Modifier.weight(1f)) {
+                    Text("NEARBY DEVICES", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Phone and TV must use the same Wi-Fi", color = Color(0xFF91A4BA), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            PillButton(if (scanning) "SCANNING YOUR NETWORK…" else "SCAN FOR DEVICES",
+                { if (!scanning) onScan() }, Modifier.fillMaxWidth(), NeonBlue, Color(0xFF03101D))
+            if (scanning) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = NeonBlue, strokeWidth = 2.dp)
+                    Text("Searching for Android / Google TV devices…", color = Color(0xFF91A4BA), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (discovered.isNotEmpty()) {
+                Text("FOUND " + discovered.size + " DEVICE" + if (discovered.size == 1) "" else "S",
+                    color = NeonBlue, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                discovered.forEach { tv ->
+                    DeviceCard(tv, host == tv.host) { host = tv.host; name = tv.label }
+                }
+                PillButton(if (pairing == PairingStage.Requesting) "CONNECTING…" else "CONNECT SELECTED TV",
+                    { if (host.isNotBlank() && pairing == PairingStage.Idle) onPair(host, name) },
+                    Modifier.fillMaxWidth(), Color(0xFF123B60), Color.White)
+            } else if (scanCompleted && !scanning) {
+                Text("No compatible TV found. Check the Wi-Fi connection and try again.",
+                    color = Color(0xFFFFB86B), style = MaterialTheme.typography.bodySmall)
             }
         }
 
-        when {
-            scanning -> Text(
-                text = "Looking for TVs on this Wi-Fi…",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Text("FIRST-TIME SECURITY", color = Color(0xFF91A4BA), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text("Your TV may show a one-time pairing code. KRYPTON saves the secure pairing on this phone, so you normally won't need the code again.",
+            color = Color(0xFF91A4BA), style = MaterialTheme.typography.bodySmall)
 
-            discovered.isNotEmpty() -> discovered.forEach { tv ->
-                DiscoveredTvRow(
-                    tv = tv,
-                    selected = tv.host == selectedHost,
-                    onClick = { onSelect(tv) },
-                )
-            }
-
-            scanCompleted -> Text(
-                text = "No TVs found. Check the phone is on the same Wi-Fi as the TV, " +
-                    "then enter the address by hand.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Text(if (showManualIp) "HIDE MANUAL IP" else "CAN'T FIND YOUR TV?  •  MANUAL IP",
+            color = NeonBlue, style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.clickable { showManualIp = !showManualIp })
+        if (showManualIp) {
+            OutlinedTextField(host, { host = it }, label = { Text("TV IP address") },
+                placeholder = { Text("192.168.1.50") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth())
+            PillButton("PAIR USING IP", { if (host.isNotBlank()) onPair(host, name.ifBlank { "Android / Google TV" }) },
+                Modifier.fillMaxWidth(), Color(0xFF123B60), Color.White)
         }
+        if (canCancel) PillButton("BACK TO REMOTE", onCancel, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun DiscoveredTvRow(
-    tv: DiscoveredTv,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val container = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(container)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+private fun DeviceCard(tv: DiscoveredTv, selected: Boolean, onClick: () -> Unit) {
+    val borderColor = if (selected) NeonBlue else Color(0xFF1A2B40)
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF101E30))
+            .border(1.dp, borderColor, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = tv.label, style = MaterialTheme.typography.bodyMedium, color = content)
-        Text(
-            text = listOfNotNull(tv.host, tv.model).joinToString(" · "),
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-        )
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF142E49)),
+            contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(Icons.Rounded.Tv, null, tint = NeonBlue)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tv.label, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(tv.host, color = Color(0xFF91A4BA), style = MaterialTheme.typography.labelSmall)
+        }
+        Text(if (selected) "SELECTED" else "SELECT",
+            color = if (selected) NeonBlue else Color(0xFF91A4BA),
+            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun PairingCodeStep(code: String, onCodeChange: (String) -> Unit, submitting: Boolean,
+    onSubmit: () -> Unit, onCancel: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel)
+            .border(1.dp, Color(0xFF17324D), RoundedCornerShape(24.dp)).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("TV VERIFICATION", color = NeonBlue, fontWeight = FontWeight.Bold)
+        Text("Enter the code currently displayed on your TV. This is only needed for the first secure pairing.",
+            color = Color(0xFFB3C2D3))
+        OutlinedTextField(code, onCodeChange, label = { Text("Pairing code") }, placeholder = { Text("A1B2C3") },
+            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii,
+                capitalization = KeyboardCapitalization.Characters), modifier = Modifier.fillMaxWidth())
+        PillButton(if (submitting) "SECURING CONNECTION…" else "VERIFY & CONNECT",
+            { if (!submitting && code.length == 6) onSubmit() }, Modifier.fillMaxWidth(), NeonBlue, Color(0xFF03101D))
+        PillButton("CANCEL", onCancel, Modifier.fillMaxWidth())
     }
 }
