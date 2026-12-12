@@ -248,6 +248,15 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         client.sendKey(keyCode)
     }
 
+    fun sendText(text: String) {
+        val client = remote
+        if (client == null || !client.isConnected) {
+            report("Not connected to the TV")
+            return
+        }
+        client.sendText(text)
+    }
+
     fun launchApp(link: String) {
         val client = remote
         if (client == null || !client.isConnected) {
