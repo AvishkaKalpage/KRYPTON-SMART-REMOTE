@@ -73,6 +73,7 @@ private fun KryptonRemoteApp(viewModel: RemoteViewModel = viewModel()) {
                 state = state,
                 onPress = viewModel::press,
                 onLaunchApp = viewModel::launchApp,
+                onSendText = viewModel::sendText,
                 onPower = viewModel::setPower,
                 onOpenSettings = viewModel::openSettings,
                 onReconnect = viewModel::connect,
