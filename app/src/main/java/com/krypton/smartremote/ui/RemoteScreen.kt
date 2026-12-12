@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -200,6 +204,34 @@ fun RemoteScreen(
             modifier = Modifier.fillMaxWidth(),
             enabled = keyboardText.isNotBlank(),
         ) { Text("SEND TO TV") }
+
+        SectionLabel("TOUCHPAD")
+        var dragX = 0f
+        var dragY = 0f
+        Box(
+            modifier = Modifier.fillMaxWidth().height(112.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .pointerInput(Unit) {
+                    detectTapGestures { onPress(AtvKey.DPAD_CENTER) }
+                }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragEnd = {
+                            if (abs(dragX) > abs(dragY)) onPress(if (dragX > 0) AtvKey.DPAD_RIGHT else AtvKey.DPAD_LEFT)
+                            else if (abs(dragY) > 0) onPress(if (dragY > 0) AtvKey.DPAD_DOWN else AtvKey.DPAD_UP)
+                            dragX = 0f
+                            dragY = 0f
+                        },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            dragX += amount.x
+                            dragY += amount.y
+                        },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) { Text("SWIPE TO MOVE  •  TAP TO SELECT", style = MaterialTheme.typography.labelMedium) }
 
         SectionLabel("PLAYBACK")
         KeyRow {
