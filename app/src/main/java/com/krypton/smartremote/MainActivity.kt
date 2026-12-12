@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun RemoteScreen(onAction: (String) -> Unit) {
     var ip by remember { mutableStateOf("192.168.1.197") }
-    var numbersVisible by remember { mutableStateOf(false) }
+    var keyboardText by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("REMOTE") }
 
     Surface(Modifier.fillMaxSize(), color = Bg) {
@@ -146,21 +146,39 @@ fun RemoteScreen(onAction: (String) -> Unit) {
                         VerticalControl("−", "VOL DOWN", Modifier.weight(1f)) { onAction("Volume down") }
                         VerticalControl("▶Ⅱ", "PLAY", Modifier.weight(1f)) { onAction("Play pause") }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedButton(
-                        onClick = { numbersVisible = !numbersVisible },
+                    Spacer(Modifier.height(20.dp))
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Blue.copy(alpha = .45f))
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Blue.copy(alpha = .35f))
                     ) {
-                        Text(if (numbersVisible) "HIDE NUMBER KEYPAD  −" else "SHOW NUMBER KEYPAD  ＋", color = Cyan, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    }
-                    if (numbersVisible) {
-                        Spacer(Modifier.height(10.dp))
-                        listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", "ENTER")).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                row.forEach { key -> KeyButton(key, Modifier.weight(1f)) { onAction("Key $key") } }
-                            }
+                        Column(Modifier.padding(14.dp)) {
+                            Text("PHONE KEYBOARD", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Tap the box to open your phone keyboard", color = Muted, fontSize = 10.sp)
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = keyboardText,
+                                onValueChange = { keyboardText = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = { Text("Type text here…") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(13.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = Blue,
+                                    unfocusedBorderColor = Muted.copy(alpha = .35f),
+                                    focusedLabelColor = Cyan,
+                                    cursorColor = Cyan
+                                )
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = { onAction("Send text: $keyboardText") },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Blue)
+                            ) { Text("SEND TO TV", fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
                         }
                     }
                 }
@@ -287,11 +305,3 @@ private fun VerticalControl(symbol: String, label: String, modifier: Modifier = 
     }
 }
 
-@Composable
-private fun KeyButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier.padding(bottom = 8.dp).height(48.dp), shape = RoundedCornerShape(13.dp), color = Panel2) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(label, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
