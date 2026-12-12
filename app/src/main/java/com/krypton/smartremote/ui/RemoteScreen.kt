@@ -299,63 +299,43 @@ private fun StatusHeader(
     onOpenSettings: () -> Unit,
     onReconnect: () -> Unit,
 ) {
+    val connected = state.connection == ConnectionState.Connected
     val (dotColour, statusText) = when (state.connection) {
-        ConnectionState.Connected -> MaterialTheme.colorScheme.primary to
-            state.settings.name.ifBlank { "Connected" }
-
-        ConnectionState.Connecting -> MaterialTheme.colorScheme.secondary to "Connecting…"
-        ConnectionState.Error -> MaterialTheme.colorScheme.error to
-            (state.message ?: "Not connected")
-
-        ConnectionState.Unknown -> MaterialTheme.colorScheme.error to
-            if (state.settings.isConfigured) "Not connected" else "Not paired — tap the gear"
+        ConnectionState.Connected -> Color(0xFF35D49A) to state.settings.name.ifBlank { "Connected" }
+        ConnectionState.Connecting -> Color(0xFFFFC15A) to "Connecting…"
+        ConnectionState.Error -> MaterialTheme.colorScheme.error to (state.message ?: "Not connected")
+        ConnectionState.Unknown -> MaterialTheme.colorScheme.error to if (state.settings.isConfigured) "Not connected" else "No TV connected"
     }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF0B1422))
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(dotColour)
-            )
-            Spacer(Modifier.width(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                if (state.connection == ConnectionState.Connected &&
-                    state.settings.host.isNotBlank()
-                ) {
-                    Text(
-                        text = state.settings.host,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text("KRYPTON", color = Color(0xFF28A8FF), style = MaterialTheme.typography.labelLarge)
+                Text("SMART REMOTE", color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (state.connection == ConnectionState.Error) {
-                TextKey(label = "Retry", onClick = onReconnect, size = 48.dp)
-            }
-            KeyButton(
-                icon = Icons.Rounded.Settings,
-                description = "Settings",
+            PillButton(
+                label = "＋  ADD DEVICE",
                 onClick = onOpenSettings,
-                size = 48.dp,
-                container = Color.Transparent,
+                container = Color(0xFF123B60),
+                tint = Color(0xFF75C8FF),
             )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(dotColour))
+            Text(statusText, color = Color(0xFFDCE8F5), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.weight(1f))
+            if (connected && state.settings.host.isNotBlank()) {
+                Text(state.settings.host, color = Color(0xFF8293AB), style = MaterialTheme.typography.labelSmall)
+            }
+            if (state.connection == ConnectionState.Error) {
+                TextKey(label = "Retry", onClick = onReconnect, size = 42.dp)
+            }
         }
     }
 }
