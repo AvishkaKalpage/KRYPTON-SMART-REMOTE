@@ -22,6 +22,6 @@ private val DarkColors = darkColorScheme(
 )
 
 @Composable
-fun TvRemoteTheme(content: @Composable () -> Unit) {
+fun KryptonRemoteTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = DarkColors, content = content)
 }
